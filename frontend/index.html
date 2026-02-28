@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nyaya Mitra - AI Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #050505; color: white; overflow: hidden; }
+        .sidebar { width: 280px; background: #0f0f0f; border-right: 1px solid #262626; height: 100vh; transition: all 0.3s ease; }
+        .chat-main { flex: 1; height: 100vh; display: flex; flex-direction: column; background: #050505; }
+        .glass-header { background: rgba(15, 15, 15, 0.8); backdrop-filter: blur(10px); border-bottom: 1px solid #262626; }
+        .message-bubble { max-width: 80%; animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+        .input-container { max-width: 800px; margin: 0 auto; width: 100%; background: #1a1a1a; border: 1px solid #333; border-radius: 24px; }
+        .profile-dropdown {
+            display: none;
+            position: absolute;
+            top: 60px;
+            right: 16px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            padding: 12px;
+            border-radius: 12px;
+            min-width: 200px;
+            z-index: 1000;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .profile-dropdown.active { display: block; }
+        
+        /* Language Bar Styling to match Image */
+        .lang-btn { transition: all 0.3s ease; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; padding-bottom: 4px; border-bottom: 2px solid transparent; }
+        .lang-btn:hover { color: white; }
+        .lang-btn.active { color: #818cf8; border-bottom: 2px solid #818cf8; }
+    </style>
+</head>
+<body class="flex">
+
+    <aside class="sidebar flex flex-col p-4 hidden md:flex">
+        <button id="newChatBtn" onclick="window.location.reload()" class="flex items-center gap-3 w-full p-3 hover:bg-white/5 rounded-xl transition-all mb-8 border border-white/10 text-blue-400 font-bold">
+            <span>+</span> <span id="newChatText">New Chat</span>
+        </button>
+        
+        <div class="flex justify-between items-center mb-4 px-2">
+            <div id="recentHistoryLabel" class="text-xs font-bold text-slate-500 uppercase tracking-widest">Recent History</div>
+            <button id="clearAllBtn" onclick="clearAllHistory()" class="text-[10px] text-rose-500 hover:underline">Clear All</button>
+        </div>
+
+        <div id="sidebarHistory" class="flex-1 overflow-y-auto custom-scrollbar space-y-1"></div>
+
+        <div class="pt-4 border-t border-white/10 space-y-2">
+            <a id="exitPortalLink" href="login.html" class="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl text-sm text-slate-400">
+                <span>←</span> <span id="exitPortalText">Exit to Portal</span>
+            </a>
+        </div>
+    </aside>
+
+    <main class="chat-main">
+        <nav class="glass-header p-4 flex justify-between items-center z-50">
+            <div id="navTitle" class="hidden md:block text-sm font-bold text-slate-400 tracking-widest uppercase">Nyaya Mitra AI</div>
+            
+            <div class="flex items-center gap-6">
+                <button onclick="setLanguage('English', this)" class="lang-btn active">English</button>
+                <button onclick="setLanguage('Hindi', this)" class="lang-btn">हिन्दी</button>
+                <button onclick="setLanguage('Telugu', this)" class="lang-btn">తెలుగు</button>
+                <button onclick="setLanguage('Kannada', this)" class="lang-btn">ಕನ್ನಡ</button>
+                <button onclick="setLanguage('Tamil', this)" class="lang-btn">தமிழ்</button>
+            </div>
+
+            <div class="flex items-center gap-4 relative"> 
+                <input type="file" id="docUpload" class="hidden" onchange="handleFileUpload(event)" accept=".txt">
+                <button id="fileComplaintBtn" onclick="document.getElementById('docUpload').click()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 px-4 rounded-lg transition-all shadow-lg">
+                    📁 <span id="fileComplaintText">File Complaint</span>
+                </button>
+
+                <div id="userBadge" class="flex items-center gap-2 bg-white/10 p-1 pr-4 rounded-full border border-white/10 cursor-pointer">
+                    <div class="w-7 h-7 bg-indigo-600 rounded-full flex items-center justify-center text-[10px]">👤</div>
+                    <span id="userNameDisplay" class="text-xs font-bold text-white">Guest</span>
+                </div>
+
+                <div id="profileMenu" class="profile-dropdown">
+                    <p id="menuName" class="text-sm font-bold text-white mb-1"></p>
+                    <p id="menuEmail" class="text-[10px] text-slate-400 mb-3 border-bottom border-white/5 pb-2"></p>
+                    <button id="signOutBtn" onclick="localStorage.removeItem('nyayaUser'); window.location.href='login.html'" class="w-full text-left text-xs text-rose-500 hover:text-rose-400 font-bold">
+                        Sign Out
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div id="chatbox" class="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar pt-10">
+            <div class="flex justify-start">
+                <div class="message-bubble bg-white/5 border border-white/10 p-5 rounded-2xl rounded-tl-none text-slate-300">
+                    <p id="systemLabel" class="font-bold text-blue-400 mb-2 text-xs uppercase tracking-widest">Legal System</p>
+                    <span id="welcomeMsg">Greetings. I am your Nyaya Mitra. I can simplify legal jargon or explain your rights. How can I help?</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <div class="input-container relative flex items-end p-2 px-4 shadow-2xl">
+                <textarea id="userInput" rows="1" 
+                    class="flex-1 bg-transparent p-3 outline-none resize-none text-white placeholder-slate-500 max-h-40 custom-scrollbar"
+                    placeholder="Ask about a law or paste jargon..."
+                    oninput="this.style.height = ''; this.style.height = this.scrollHeight + 'px'"></textarea>
+                
+                <div class="flex items-center gap-2 pb-2">
+                    <button id="micBtn" onclick="startVoice()" class="p-2 hover:bg-white/10 rounded-full text-slate-400 text-xl">🎤</button>
+                    <button onclick="sendQuery()" id="sendBtn" class="bg-blue-600 hover:bg-blue-500 px-6 py-2 rounded-xl text-white font-black text-sm transition-all shadow-lg">
+                        Simplify
+                    </button>
+                </div>
+            </div>
+            <p id="disclaimer" class="text-center text-[10px] text-slate-600 mt-4 uppercase tracking-tighter">Information provided is for literacy purposes only.</p>
+        </div>
+    </main>
+
+    <script>
+    let currentLanguage = "English";
+
+    const translations = {
+        English: {
+            newChat: "New Chat", recent: "Recent History", clearAll: "Clear All", exit: "Exit to Portal", 
+            navTitle: "Nyaya Mitra AI", fileComp: "File Complaint", signOut: "Sign Out", system: "Legal System",
+            welcome: "Greetings. I am your Nyaya Mitra. I can simplify legal jargon or explain your rights. How can I help?",
+            placeholder: "Ask about a law or paste jargon...", simplify: "Simplify",
+            disclaimer: "Information provided is for literacy purposes only.", resultHeader: "Simplification Result", export: "Export as PDF"
+        },
+        Hindi: {
+            newChat: "नई चैट", recent: "हालिया इतिहास", clearAll: "सभी हटाएं", exit: "पोर्टल पर जाएं", 
+            navTitle: "न्याय मित्र AI", fileComp: "शिकायत दर्ज करें", signOut: "साइन आउट", system: "कानूनी प्रणाली",
+            welcome: "नमस्कार। मैं आपका न्याय मित्र हूँ। मैं कानूनी शब्दों को सरल बना सकता हूँ या आपके अधिकारों के बारे में बता सकता हूँ। मैं आपकी कैसे सहायता कर सकता हूँ?",
+            placeholder: "किसी कानून के बारे में पूछें या जटिल शब्द यहाँ डालें...", simplify: "सरल करें",
+            disclaimer: "प्रदान की गई जानकारी केवल साक्षरता उद्देश्यों के लिए है।", resultHeader: "सरलीकरण परिणाम", export: "PDF में निर्यात करें"
+        },
+        Telugu: {
+            newChat: "కొత్త చాట్", recent: "ఇటీవలి చరిత్ర", clearAll: "అన్నీ తొలగించు", exit: "పోర్టల్‌కు వెళ్లండి", 
+            navTitle: "న్యాయ మిత్ర AI", fileComp: "ఫిర్యాదు చేయండి", signOut: "సైన్ అవుట్", system: "న్యాయ వ్యవస్థ",
+            welcome: "నమస్కారం. నేను మీ న్యాయ మిత్రను. నేను చట్టపరమైన పదాలను సరళీకరించగలను లేదా మీ హక్కులను వివరించగలను. నేను మీకు ఎలా సహాయం చేయగలను?",
+            placeholder: "చట్టం గురించి అడగండి లేదా ఇక్కడ పేస్ట్ చేయండి...", simplify: "సరళీకరించు",
+            disclaimer: "అందించిన సమాచారం అక్షరాస్యత ప్రయోజనాల కోసం మాత్రమే.", resultHeader: "సరళీకరణ ఫలితం", export: "PDFగా డౌన్‌లోడ్ చేయండి"
+        },
+        Kannada: {
+            newChat: "ಹೊಸ ಚಾಟ್", recent: "ಇತ್ತೀಚಿನ ಇತಿಹಾಸ", clearAll: "ಎಲ್ಲವನ್ನೂ ಅಳಿಸಿ", exit: "ಪೋರ್ಟಲ್‌ಗೆ ಹಿಂತಿರುಗಿ", 
+            navTitle: "ನ್ಯಾಯ ಮಿತ್ರ AI", fileComp: "ದೂರು ದಾಖಲಿಸಿ", signOut: "ಸೈನ್ ಔಟ್", system: "ಕಾನೂನು ವ್ಯವಸ್ಥೆ",
+            welcome: "ನಮಸ್ಕಾರ. ನಾನು ನಿಮ್ಮ ನ್ಯಾಯ ಮಿತ್ರ. ನಾನು ಕಾನೂನು ಪದಗಳನ್ನು ಸರಳಗೊಳಿಸಬಹುದು ಅಥವಾ ನಿಮ್ಮ ಹಕ್ಕುಗಳನ್ನು ವಿವರಿಸಬಲ್ಲೆ. ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?",
+            placeholder: "ಕಾನೂನಿನ ಬಗ್ಗೆ ಕೇಳಿ ಅಥವಾ ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ...", simplify: "ಸರಳಗೊಳಿಸಿ",
+            disclaimer: "ಒದಗಿಸಿದ ಮಾಹಿತಿಯು ಕೇವಲ ಸಾಕ್ಷರತೆಯ ಉದ್ದೇಶಗಳಿಗಾಗಿ ಮಾತ್ರ.", resultHeader: "ಸರಳೀಕರಣದ ಫಲಿತಾಂಶ", export: "PDF ರಫ್ತು ಮಾಡಿ"
+        },
+        Tamil: {
+            newChat: "புதிய அரட்டை", recent: "சமீபத்திய வரலாறு", clearAll: "அனைத்தையும் அழி", exit: "வலைதளத்திற்குச் செல்ல", 
+            navTitle: "நியாய மித்ரா AI", fileComp: "புகார் அளிக்கவும்", signOut: "வெளியேறு", system: "சட்ட அமைப்பு",
+            welcome: "வணக்கம். நான் உங்கள் நியாய மித்ரா. நான் சட்ட சொற்களை எளிதாக்க முடியும் அல்லது உங்கள் உரிமைகளை விளக்க முடியும். நான் உங்களுக்கு எப்படி உதவ முடியும்?",
+            placeholder: "சட்டம் பற்றி கேட்கவும் அல்லது இங்கே ஒட்டவும்...", simplify: "எளிதாக்குக",
+            disclaimer: "வழங்கப்பட்ட தகவல் கல்வியறிவு நோக்கங்களுக்காக மட்டுமே.", resultHeader: "எளிமைப்படுத்தப்பட்ட முடிவு", export: "PDF ஆக ஏற்றுமதி செய்"
+        }
+    };
+
+    function setLanguage(lang, btn) {
+        currentLanguage = lang;
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        const t = translations[lang];
+        document.getElementById('newChatText').innerText = t.newChat;
+        document.getElementById('recentHistoryLabel').innerText = t.recent;
+        document.getElementById('clearAllBtn').innerText = t.clearAll;
+        document.getElementById('exitPortalText').innerText = t.exit;
+        document.getElementById('navTitle').innerText = t.navTitle;
+        document.getElementById('fileComplaintText').innerText = t.fileComp;
+        document.getElementById('signOutBtn').innerText = t.signOut;
+        document.getElementById('systemLabel').innerText = t.system;
+        document.getElementById('welcomeMsg').innerText = t.welcome;
+        document.getElementById('userInput').placeholder = t.placeholder;
+        document.getElementById('sendBtn').innerText = t.simplify;
+        document.getElementById('disclaimer').innerText = t.disclaimer;
+    }
+
+    window.onload = () => {
+        const user = JSON.parse(localStorage.getItem('nyayaUser'));
+        if (user && user.name) {
+            document.getElementById('userNameDisplay').innerText = user.name;
+        } else {
+            document.getElementById('userNameDisplay').innerText = "Guest";
+        }
+        loadSidebarHistory();
+        document.getElementById('userBadge').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const menu = document.getElementById('profileMenu');
+            const user = JSON.parse(localStorage.getItem('nyayaUser'));
+            if (user) {
+                document.getElementById('menuName').innerText = user.name;
+                document.getElementById('menuEmail').innerText = user.email;
+                menu.classList.toggle('active');
+            } else {
+                alert("No user session found. Please log in.");
+            }
+        });
+        document.getElementById('userBadge').style.cursor = 'pointer';
+    };
+
+    function loadSidebarHistory() {
+        const tasks = JSON.parse(localStorage.getItem('nyayaTasks')) || [];
+        const container = document.getElementById('sidebarHistory');
+        container.innerHTML = tasks.length ? tasks.map(t => `
+            <div class="p-3 text-[11px] text-slate-400 hover:bg-white/5 rounded-lg cursor-pointer truncate border border-transparent hover:border-white/5 transition-all">
+                <span class="text-indigo-500 mr-2">●</span> ${t.query}
+            </div>
+        `).join('') : '<p class="text-[10px] text-slate-600 text-center py-4 italic">No history found</p>';
+    }
+
+    async function clearAllHistory() {
+        const user = JSON.parse(localStorage.getItem('nyayaUser'));
+        if(!user || !confirm("Wipe all chat history?")) return;
+        try {
+            await fetch('http://127.0.0.1:8000/clear_history', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ email: user.email })
+            });
+            localStorage.removeItem('nyayaTasks');
+            loadSidebarHistory();
+            location.reload();
+        } catch(e) { console.error("Error clearing"); }
+    }
+
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            document.getElementById('userInput').value = "Please simplify this: " + e.target.result;
+            sendQuery();
+        };
+        reader.readAsText(file);
+    }
+
+    function startVoice() {
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        const langMap = {'English': 'en-US', 'Hindi': 'hi-IN', 'Telugu': 'te-IN', 'Kannada': 'kn-IN', 'Tamil': 'ta-IN'};
+        recognition.lang = langMap[currentLanguage] || 'en-US';
+        recognition.onstart = () => { document.getElementById('micBtn').innerText = '🛑'; };
+        recognition.onresult = (e) => { 
+            document.getElementById('userInput').value = e.results[0][0].transcript; 
+            setTimeout(() => { sendQuery(); }, 500); 
+        };
+        recognition.onend = () => { document.getElementById('micBtn').innerText = '🎤'; };
+        recognition.start();
+    }
+
+    async function sendQuery() {
+        const textInput = document.getElementById('userInput');
+        const text = textInput.value.trim();
+        const chatbox = document.getElementById('chatbox');
+        const sendBtn = document.getElementById('sendBtn');
+        if (!text) return;
+
+        chatbox.innerHTML += `
+            <div class="flex justify-end">
+                <div class="message-bubble bg-indigo-600 text-white p-4 rounded-2xl rounded-tr-none shadow-xl text-sm font-medium">
+                    ${text}
+                </div>
+            </div>`;
+        
+        textInput.value = "";
+        textInput.style.height = 'auto';
+        chatbox.scrollTop = chatbox.scrollHeight;
+        
+        try {
+            const response = await fetch('http://127.0.0.1:8000/simplify', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ text, language: currentLanguage })
+            });
+            const data = await response.json();
+            
+            if (data.status === "success" && data.simplified) {
+                const cleanText = data.simplified.replace(/\n/g, '<br>');
+                const uniqueId = 'report-' + Date.now();
+                const t = translations[currentLanguage];
+                
+                chatbox.innerHTML += `
+                    <div class="flex justify-start">
+                        <div id="${uniqueId}" class="message-bubble bg-[#1a1a1a] border border-white/10 p-5 rounded-2xl rounded-tl-none text-slate-300">
+                            <p class="font-bold text-indigo-400 mb-2 text-[10px] uppercase tracking-widest">${t.resultHeader}</p>
+                            <div class="leading-relaxed mb-4 text-sm">${cleanText}</div>
+                            <button onclick="downloadSummary('${uniqueId}')" class="text-[10px] text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1 uppercase tracking-tighter border border-indigo-400/30 px-2 py-1 rounded">
+                                📥 ${t.export}
+                            </button>
+                        </div>
+                    </div>`;
+            } else {
+                throw new Error(data.simplified || "AI processing failed");
+            }
+
+            let tasks = JSON.parse(localStorage.getItem('nyayaTasks')) || [];
+            tasks.unshift({ query: text, lang: currentLanguage, time: new Date().toLocaleTimeString() });
+            localStorage.setItem('nyayaTasks', JSON.stringify(tasks.slice(0, 10)));
+            loadSidebarHistory();
+        } catch (error) {
+            chatbox.innerHTML += `<div class="text-red-500 text-xs italic py-4 text-center">Error: ${error.message}</div>`;
+        } finally {
+            sendBtn.disabled = false;
+            chatbox.scrollTop = chatbox.scrollHeight;
+        }
+    }
+
+    function downloadSummary(id) {
+        const element = document.getElementById(id);
+        const clone = element.cloneNode(true);
+        const btn = clone.querySelector('button');
+        if (btn) btn.remove();
+
+        const opt = {
+            margin: [0.75, 0.75],
+            filename: 'Nyaya_Mitra_Legal_Summary.pdf',
+            image: { type: 'jpeg', quality: 1 },
+            html2canvas: { scale: 3, backgroundColor: '#ffffff', useCORS: true },
+            jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+
+        clone.style.backgroundColor = "white";
+        clone.style.color = "black";
+        clone.style.padding = "40px";
+        const title = clone.querySelector('p');
+        if (title) title.style.color = "#4f46e5";
+        const bodyText = clone.querySelector('.leading-relaxed');
+        if (bodyText) bodyText.style.color = "#1a1a1a";
+
+        html2pdf().set(opt).from(clone).save();
+    }
+
+    window.addEventListener('click', () => {
+        const menu = document.getElementById('profileMenu');
+        if (menu) menu.classList.remove('active');
+    });
+    </script>
+</body>
+</html>

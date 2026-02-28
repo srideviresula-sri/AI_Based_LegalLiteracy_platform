@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nyaya Mitra - Secure Legal Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; background-color: #050505; }
+        .aurora-bg {
+            background-color: #050505;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,20%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,20%,1) 0, transparent 50%);
+        }
+        .glass-nav { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+        .modal-overlay { background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(10px); }
+        .modal-glass { background: rgba(20, 20, 20, 0.95); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 0 40px rgba(79, 70, 229, 0.2); }
+        .rights-card { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); transition: all 0.4s ease; }
+        .rights-card:hover { transform: translateY(-5px); border-color: #6366f1; background: rgba(99, 102, 241, 0.08); }
+        .glow-btn { transition: 0.3s ease; }
+        .glow-btn:hover { box-shadow: 0 0 20px rgba(99, 102, 241, 0.6); transform: translateY(-2px); }
+        .lang-btn { transition: all 0.3s ease; }
+        .lang-btn.active { color: #6366f1; border-bottom: 2px solid #6366f1; }
+    </style>
+</head>
+<body class="text-white">
+
+    <nav class="glass-nav fixed top-0 w-full z-50 px-8 py-4 flex justify-between items-center">
+        <div class="text-2xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">NYAYA MITRA</div>
+        
+        <div class="hidden md:flex items-center gap-6 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            <button onclick="setLanguage('English', this)" class="lang-btn active">English</button>
+            <button onclick="setLanguage('Hindi', this)" class="lang-btn">हिन्दी</button>
+            <button onclick="setLanguage('Telugu', this)" class="lang-btn">తెలుగు</button>
+            <button onclick="setLanguage('Kannada', this)" class="lang-btn">ಕನ್ನಡ</button>
+            <button onclick="setLanguage('Tamil', this)" class="lang-btn">தமிழ்</button>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <button onclick="playVoiceHelp()" class="p-2 bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/30 rounded-full transition-all text-xl" title="Voice Help">🔊</button>
+            <button id="navAuthBtn" onclick="openAuthModal()" class="glow-btn bg-white text-black font-bold py-2 px-8 rounded-full transition-all">Sign In</button>
+        </div>
+    </nav>
+
+    <div class="aurora-bg min-h-screen flex flex-col items-center justify-center text-center px-6 pt-20">
+        <h1 id="heroTitle" class="text-7xl md:text-9xl font-black mb-6 tracking-tighter leading-none">Legal Wisdom <br> <span class="text-indigo-500">Redefined.</span></h1>
+        <p id="heroSub" class="text-xl text-slate-400 mb-12 max-w-2xl leading-relaxed">Access instant legal clarity. Sign in to simplify jargon or explore your rights directory below.</p>
+        <div class="flex flex-wrap gap-6 justify-center">
+            <button id="askAiBtn" onclick="enterChat()" class="glow-btn bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-5 px-14 rounded-2xl shadow-2xl text-lg">Ask Legal AI</button>
+            <button id="exploreBtn" onclick="toggleRights()" class="bg-white/5 border border-white/20 text-white font-bold py-5 px-14 rounded-2xl hover:bg-white/10 transition-all text-lg">Explore Rights</button>
+        </div>
+    </div>
+
+    <div id="authModal" class="fixed inset-0 z-[100] hidden modal-overlay items-center justify-center p-4">
+        <div class="modal-glass w-full max-w-md rounded-3xl p-8 relative">
+            <button onclick="closeAuthModal()" class="absolute top-6 right-6 text-slate-400 hover:text-white text-2xl">&times;</button>
+            <h2 id="modalTitle" class="text-3xl font-bold mb-2">Join Nyaya Mitra</h2>
+            <p id="modalSub" class="text-slate-400 mb-8">Unlock AI-powered legal clarity.</p>
+            <form onsubmit="handleAuth(event)" class="space-y-4">
+                <div id="nameField"><input type="text" id="regName" placeholder="Full Name" class="w-full p-4 rounded-xl bg-white/5 border border-white/10 focus:border-indigo-500 outline-none text-white"></div>
+                <input type="email" id="authEmail" required placeholder="Email Address" class="w-full p-4 rounded-xl bg-white/5 border border-white/10 focus:border-indigo-500 outline-none text-white">
+                <input type="password" id="authPass" required placeholder="Password" class="w-full p-4 rounded-xl bg-white/5 border border-white/10 focus:border-indigo-500 outline-none text-white">
+                <button type="submit" id="submitBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 font-bold py-4 rounded-xl shadow-lg mt-4">Create Account</button>
+            </form>
+            <p class="text-center mt-6 text-sm text-slate-400"><span id="toggleText">Already have an account?</span> <button onclick="toggleAuthMode()" id="toggleBtn" class="text-indigo-400 font-bold hover:underline">Login</button></p>
+        </div>
+    </div>
+
+    <div id="rightsSection" class="hidden bg-[#080808] py-24 px-6 border-t border-white/5">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 id="dirTitle" class="text-5xl font-black mb-4 tracking-tighter uppercase">Rights Directory</h2>
+                <div class="flex flex-wrap justify-center gap-4 mb-12">
+                    <button id="catConst" onclick="fetchRights('Constitutional Rights of India')" class="bg-indigo-600 px-6 py-2 rounded-full text-xs font-bold hover:scale-110 transition shadow-lg shadow-indigo-500/20">Constitution</button>
+                    <button id="catWomen" onclick="fetchRights('Women Legal Rights India')" class="bg-purple-600 px-6 py-2 rounded-full text-xs font-bold hover:scale-110 transition shadow-lg shadow-purple-500/20">Women</button>
+                    <button id="catConsumer" onclick="fetchRights('Consumer Protection Act Rights')" class="bg-emerald-600 px-6 py-2 rounded-full text-xs font-bold hover:scale-110 transition shadow-lg shadow-emerald-500/20">Consumer</button>
+                    <button id="catCriminal" onclick="fetchRights('Criminal Procedural Rights India')" class="bg-rose-600 px-6 py-2 rounded-full text-xs font-bold hover:scale-110 transition shadow-lg shadow-rose-500/20">Criminal Law</button>
+                </div>
+                <input type="text" id="rightsSearch" onkeyup="handleRightsSearch(event)" placeholder="Search rights (e.g. Right to Information)..." 
+                       class="w-full max-w-2xl bg-white/10 border border-white/20 p-5 rounded-2xl focus:border-indigo-500 outline-none text-center text-lg text-white">
+            </div>
+            <div id="rightsContainer" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <p id="placeholderText" class="col-span-full text-center text-slate-500 animate-pulse">Select a category to begin...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    let isLoginMode = false;
+    let currentLang = 'English';
+    
+    const translations = {
+        English: {
+            navAuth: "Sign In", heroTitle: "Legal Wisdom <br> Redefined.", heroSub: "Access instant legal clarity. Sign in to simplify jargon or explore your rights directory below.",
+            askAi: "Ask Legal AI", explore: "Explore Rights", modalJoin: "Join Nyaya Mitra", modalWelcome: "Welcome Back", 
+            modalSub: "Unlock AI-powered legal clarity.", btnCreate: "Create Account", btnLogin: "Login", toggleSignUp: "Sign Up",
+            toggleLogin: "Login", already: "Already have an account?", namePlaceholder: "Full Name", emailPlaceholder: "Email Address",
+            passPlaceholder: "Password", dirTitle: "Rights Directory", catConst: "Constitution", catWomen: "Women",
+            catConsumer: "Consumer", catCriminal: "Criminal Law", searchPlaceholder: "Search rights (e.g. Right to Information)...",
+            placeholderText: "Select a category to begin...",
+            voiceHelp: "Welcome to Nyaya Mitra. Click Sign In to use the AI or click Explore Rights to see the legal directory."
+        },
+        Hindi: {
+            navAuth: "साइन इन", heroTitle: "कानूनी ज्ञान <br> नए रूप में।", heroSub: "तत्काल कानूनी स्पष्टता प्राप्त करें। शब्दजाल को सरल बनाने या नीचे अपने अधिकारों की निर्देशिका का पता लगाने के लिए साइन इन करें।",
+            askAi: "AI से पूछें", explore: "अधिकार देखें", modalJoin: "न्याय मित्र से जुड़ें", modalWelcome: "स्वागत है", 
+            modalSub: "AI-संचालित कानूनी स्पष्टता अनलॉक करें।", btnCreate: "खाता बनाएँ", btnLogin: "लॉगिन", toggleSignUp: "साइन अप",
+            toggleLogin: "लॉगिन", already: "पहले से ही एक खाता है?", namePlaceholder: "पूरा नाम", emailPlaceholder: "ईमेल पता",
+            passPlaceholder: "पासवर्ड", dirTitle: "अधिकार निर्देशिका", catConst: "संविधान", catWomen: "महिलाएं",
+            catConsumer: "उपभोक्ता", catCriminal: "फौजदारी कानून", searchPlaceholder: "अधिकार खोजें (जैसे सूचना का अधिकार)...",
+            placeholderText: "शुरू करने के लिए एक श्रेणी चुनें...",
+            voiceHelp: "न्याय मित्र में आपका स्वागत है। एआई का उपयोग करने के लिए साइन इन पर क्लिक करें या कानूनी निर्देशिका देखने के लिए अधिकार देखें पर क्लिक करें।"
+        },
+        Telugu: {
+            navAuth: "సైన్ ఇన్", heroTitle: "న్యాయ పరిజ్ఞానం <br> కొత్త నిర్వచనం.", heroSub: "తక్షణ న్యాయ స్పష్టతను పొందండి. పరిభాషను సరళీకృతం చేయడానికి లేదా మీ హక్కులను అన్వేషించడానికి సైన్ ఇన్ చేయండి.",
+            askAi: "AIని అడగండి", explore: "హక్కులను చూడండి", modalJoin: "న్యాయ మిత్రలో చేరండి", modalWelcome: "స్వాగతం", 
+            modalSub: "AI-ఆధారిత న్యాయ స్పష్టతను పొందండి.", btnCreate: "ఖాతాను సృష్టించండి", btnLogin: "లాగిన్", toggleSignUp: "సైన్ అప్",
+            toggleLogin: "లాగిన్", already: "ఇప్పటికే ఖాతా ఉందా?", namePlaceholder: "పూర్తి పేరు", emailPlaceholder: "ఈమెయిల్ చిరునామా",
+            passPlaceholder: "పాస్‌వర్డ్", dirTitle: "హక్కుల జాబితా", catConst: "రాజ్యాంగం", catWomen: "మహిళలు",
+            catConsumer: "వినియోగదారు", catCriminal: "క్రిమినల్ లా", searchPlaceholder: "హక్కుల కోసం వెతకండి (ఉదా. సమాచార హక్కు)...",
+            placeholderText: "ప్రారంభించడానికి ఒక వర్గాన్ని ఎంచుకోండి...",
+            voiceHelp: "న్యాయ మిత్రకు స్వాగతం. AIని ఉపయోగించడానికి సైన్ ఇన్ క్లిక్ చేయండి లేదా హక్కుల జాబితాను చూడటానికి హక్కులను చూడండి క్లిక్ చేయండి."
+        },
+        Kannada: {
+            navAuth: "ಸೈನ್ ಇನ್", heroTitle: "ಕಾನೂನು ಜ್ಞಾನ <br> ಹೊಸ ವ್ಯಾಖ್ಯಾನ.", heroSub: "ತತ್ಕ್ಷಣದ ಕಾನೂನು ಸ್ಪಷ್ಟತೆಯನ್ನು ಪಡೆಯಿರಿ. ಕಾನೂನು ಪದಗಳನ್ನು ಸರಳಗೊಳಿಸಲು ಅಥವಾ ನಿಮ್ಮ ಹಕ್ಕುಗಳ ಪಟ್ಟಿಯನ್ನು ಅನ್ವೇಷಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ.",
+            askAi: "ಕಾನೂನು AI ಕೇಳಿ", explore: "ಹಕ್ಕುಗಳನ್ನು ಅನ್ವೇಷಿಸಿ", modalJoin: "ನ್ಯಾಯ ಮಿತ್ರ ಸೇರಿ", modalWelcome: "ಮರಳಿ ಸ್ವಾಗತ", 
+            modalSub: "AI-ಚಾಲಿತ ಕಾನೂನು ಸ್ಪಷ್ಟತೆಯನ್ನು ಅನ್‌ಲಾಕ್ ಮಾಡಿ.", btnCreate: "ಖಾತೆ ರಚಿಸಿ", btnLogin: "ಲಾಗಿನ್", toggleSignUp: "ಸೈನ್ ಅಪ್",
+            toggleLogin: "ಲಾಗಿನ್", already: "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?", namePlaceholder: "ಪೂರ್ಣ ಹೆಸರು", emailPlaceholder: "ಇಮೇಲ್ ವಿಳಾಸ",
+            passPlaceholder: "ಪಾಸ್‌ವರ್ಡ್", dirTitle: "ಹಕ್ಕುಗಳ ಪಟ್ಟಿ", catConst: "ಸಂವಿಧಾನ", catWomen: "ಮಹಿಳೆಯರು",
+            catConsumer: "ಗ್ರಾಹಕ", catCriminal: "ಕ್ರಿಮಿನಲ್ ಕಾನೂನು", searchPlaceholder: "ಹಕ್ಕುಗಳಿಗಾಗಿ ಹುಡುಕಿ (ಉದಾ. ಮಾಹಿತಿ ಹಕ್ಕು)...",
+            placeholderText: "ಪ್ರಾರಂಭಿಸಲು ಒಂದು ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ...",
+            voiceHelp: "ನ್ಯಾಯ ಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ. AI ಬಳಸಲು ಸೈನ್ ಇನ್ ಕ್ಲಿಕ್ ಮಾಡಿ ಅಥವಾ ಕಾನೂನು ಪಟ್ಟಿಯನ್ನು ನೋಡಲು ಹಕ್ಕುಗಳನ್ನು ಅನ್ವೇಷಿಸಿ ಕ್ಲಿಕ್ ಮಾಡಿ."
+        },
+        Tamil: {
+            navAuth: "உள்நுழைக", heroTitle: "சட்ட அறிவு <br> புதிய வரையறை.", heroSub: "உடனடி சட்டத் தெளிவைப் பெறுங்கள். சட்டச் சொற்களை எளிதாக்க அல்லது உங்கள் உரிமைகளைப் பற்றி அறிய உள்நுழைக.",
+            askAi: "சட்ட AI-யிடம் கேளுங்கள்", explore: "உரிமைகளை ஆராயுங்கள்", modalJoin: "நியாய மித்ராவில் இணையுங்கள்", modalWelcome: "நல்வரவு", 
+            modalSub: "AI-மூலம் சட்டத் தெளிவைப் பெறுங்கள்.", btnCreate: "கணக்கை உருவாக்கு", btnLogin: "உள்நுழை", toggleSignUp: "பதிவு செய்க",
+            toggleLogin: "உள்நுழை", already: "ஏற்கனவே கணக்கு உள்ளதா?", namePlaceholder: "முழு பெயர்", emailPlaceholder: "மின்னஞ்சல் முகவரி",
+            passPlaceholder: "கடவுச்சொல்", dirTitle: "உரிமைகள் பட்டியல்", catConst: "அரசியலமைப்பு", catWomen: "பெண்கள்",
+            catConsumer: "நுகர்வோர்", catCriminal: "குற்றவியல் சட்டம்", searchPlaceholder: "உரிமைகளைத் தேடுங்கள் (எ.கா. தகவல் அறியும் உரிமை)...",
+            placeholderText: "தொடங்குவதற்கு ஒரு வகையைத் தேர்ந்தெடுக்கவும்...",
+            voiceHelp: "நியாய மித்ராவிற்கு வரவேற்கிறோம். AI-ஐப் பயன்படுத்த உள்நுழைக என்பதைக் கிளிக் செய்யவும் அல்லது சட்டப் பட்டியலைப் பார்க்க உரிமைகளை ஆராயுங்கள் என்பதைக் கிளிக் செய்யவும்."
+        }
+    };
+
+    function setLanguage(lang, element) {
+        currentLang = lang;
+        // Update active state of nav buttons
+        document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+        element.classList.add('active');
+        
+        // Execute translation
+        const t = translations[lang];
+        document.getElementById('navAuthBtn').innerText = t.navAuth;
+        document.getElementById('heroTitle').innerHTML = t.heroTitle;
+        document.getElementById('heroSub').innerText = t.heroSub;
+        document.getElementById('askAiBtn').innerText = t.askAi;
+        document.getElementById('exploreBtn').innerText = t.explore;
+        document.getElementById('modalTitle').innerText = isLoginMode ? t.modalWelcome : t.modalJoin;
+        document.getElementById('modalSub').innerText = t.modalSub;
+        document.getElementById('regName').placeholder = t.namePlaceholder;
+        document.getElementById('authEmail').placeholder = t.emailPlaceholder;
+        document.getElementById('authPass').placeholder = t.passPlaceholder;
+        document.getElementById('submitBtn').innerText = isLoginMode ? t.btnLogin : t.btnCreate;
+        document.getElementById('toggleText').innerText = t.already;
+        document.getElementById('toggleBtn').innerText = isLoginMode ? t.toggleSignUp : t.toggleLogin;
+        document.getElementById('dirTitle').innerText = t.dirTitle;
+        document.getElementById('catConst').innerText = t.catConst;
+        document.getElementById('catWomen').innerText = t.catWomen;
+        document.getElementById('catConsumer').innerText = t.catConsumer;
+        document.getElementById('catCriminal').innerText = t.catCriminal;
+        document.getElementById('rightsSearch').placeholder = t.searchPlaceholder;
+        if(document.getElementById('placeholderText')) document.getElementById('placeholderText').innerText = t.placeholderText;
+    }
+
+    function playVoiceHelp() {
+        const helpText = translations[currentLang].voiceHelp;
+        const utterance = new SpeechSynthesisUtterance(helpText);
+        const langMap = { 'English': 'en-US', 'Hindi': 'hi-IN', 'Telugu': 'te-IN', 'Kannada': 'kn-IN', 'Tamil': 'ta-IN' };
+        utterance.lang = langMap[currentLang] || 'en-US';
+        speechSynthesis.speak(utterance);
+    }
+
+    function toggleAuthMode() {
+        isLoginMode = !isLoginMode;
+        // Force refresh labels for modal
+        const t = translations[currentLang];
+        document.getElementById('modalTitle').innerText = isLoginMode ? t.modalWelcome : t.modalJoin;
+        document.getElementById('submitBtn').innerText = isLoginMode ? t.btnLogin : t.btnCreate;
+        document.getElementById('toggleBtn').innerText = isLoginMode ? t.toggleSignUp : t.toggleLogin;
+        document.getElementById('nameField').style.display = isLoginMode ? 'none' : 'block';
+    }
+
+    async function handleAuth(event) {
+        event.preventDefault();
+        const nameInput = document.getElementById('regName').value;
+        const email = document.getElementById('authEmail').value;
+        const password = document.getElementById('authPass').value;
+
+        if (!isLoginMode) {
+            try {
+                const res = await fetch('http://127.0.0.1:8000/register', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name: nameInput, email, password })
+                });
+                const data = await res.json();
+                if (data.status === "success") {
+                    localStorage.setItem('nyayaUser', JSON.stringify({ name: nameInput, email }));
+                    window.location.href = "index.html";
+                } else { alert(data.message); }
+            } catch (e) { alert("Registration error."); }
+        } else {
+            localStorage.setItem('nyayaUser', JSON.stringify({ name: "User", email }));
+            window.location.href = "index.html";
+        }
+    }
+
+    const openAuthModal = () => document.getElementById('authModal').style.display = 'flex';
+    const closeAuthModal = () => document.getElementById('authModal').style.display = 'none';
+
+    function enterChat() {
+        if (localStorage.getItem('nyayaUser')) window.location.href = "index.html";
+        else { alert("Please Sign In first."); openAuthModal(); }
+    }
+
+    function toggleRights() {
+        const rs = document.getElementById('rightsSection');
+        rs.classList.remove('hidden');
+        rs.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function handleRightsSearch(event) {
+        if (event.key === "Enter") {
+            const query = event.target.value.trim();
+            if (query.length > 2) fetchRights(query);
+        }
+    }
+
+    async function fetchRights(category) {
+        const container = document.getElementById('rightsContainer');
+        container.innerHTML = `<p class="col-span-full text-center text-indigo-400 animate-bounce">AI is searching...</p>`;
+        try {
+            const res = await fetch('http://127.0.0.1:8000/get_rights', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ category, language: currentLang }) 
+            });
+            const data = await res.json();
+            const rightsArray = data.rights_text.split('TITLE:').filter(i => i.trim() !== "");
+            container.innerHTML = rightsArray.map(item => {
+                const parts = item.split('DESCRIPTION:');
+                return `<div class="rights-card p-8 rounded-3xl">
+                    <h4 class="font-bold text-indigo-400 mb-3 uppercase tracking-tight">${parts[0].trim()}</h4>
+                    <p class="text-sm text-slate-400 leading-relaxed">${parts[1] ? parts[1].trim() : ""}</p>
+                </div>`;
+            }).join('');
+        } catch (e) { container.innerHTML = '<p class="col-span-full text-red-500 text-center">Error connecting to server.</p>'; }
+    }
+    </script>
+</body>
+</html>
